@@ -1,0 +1,28 @@
+-- 1. Failure rate by make
+SELECT make, COUNT(*) AS tests,
+  ROUND(100 * COUNTIF(test_result = 'F') / COUNT(*), 1) AS fail_rate_pct
+FROM `your-project.mot_capstone.results`
+GROUP BY make
+HAVING COUNT(*) >= 1000
+ORDER BY fail_rate_pct DESC;
+
+-- 2. Failure rate by vehicle age band
+SELECT
+  CASE WHEN age < 3 THEN '0-2 yrs' WHEN age < 6 THEN '3-5 yrs'
+       WHEN age < 10 THEN '6-9 yrs' WHEN age < 15 THEN '10-14 yrs'
+       ELSE '15+ yrs' END AS age_band,
+  COUNT(*) AS tests,
+  ROUND(100 * COUNTIF(test_result = 'F') / COUNT(*), 1) AS fail_rate_pct
+FROM (SELECT test_result, DATE_DIFF(test_date, first_use_date, YEAR) AS age
+      FROM `your-project.mot_capstone.results`)
+GROUP BY age_band
+ORDER BY MIN(age);
+
+-- 3. Fail items by make (JOIN on test_id)
+SELECT r.make, COUNT(*) AS fail_items
+FROM `your-project.mot_capstone.failure_items` AS f
+JOIN `your-project.mot_capstone.results` AS r USING (test_id)
+WHERE f.rfr_type_code = 'F'
+GROUP BY r.make
+ORDER BY fail_items DESC
+LIMIT 10;
